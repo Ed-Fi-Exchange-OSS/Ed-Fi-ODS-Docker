@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: Apache-2.0
+# Licensed to the Ed-Fi Alliance under one or more agreements.
+# The Ed-Fi Alliance licenses this file to you under the Apache License, Version 2.0.
+# See the LICENSE and NOTICES files in the project root for more information.
+
+version: 2
+
+updates:
+  # GitHub Actions in .github/workflows. Dependabot proposes the newest upstream
+  # release; check each PR against the Ed-Fi action allowlist before merging.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      github-actions:
+        update-types:
+          - minor
+          - patch
+
+  # Docker base images. Dependabot does not recurse, so each Dockerfile directory
+  # is listed. Major version updates are opened as separate, ungrouped PRs.
+  - package-ecosystem: docker
+    directory: /Web-Gateway/Alpine
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      web-gateway-docker:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: docker
+    directory: /Web-Gateway-Sandbox/Alpine
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      web-gateway-sandbox-docker:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: docker
+    directory: /PgBouncer/Alpine
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      pgbouncer-docker:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: docker
+    directory: /Compose-Generator/Alpine
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      compose-generator-docker:
+        update-types:
+          - minor
+          - patch
