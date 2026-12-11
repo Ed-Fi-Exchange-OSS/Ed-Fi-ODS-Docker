@@ -5,7 +5,7 @@
 
 FROM alpine:3.22
 
-RUN apk add --no-cache bash pgbouncer && \
+RUN apk add --no-cache bash=~5.2 pgbouncer=~1.24 && \
     adduser -D -H -s /sbin/nologin pgbouncer && \
     mkdir -p /etc/pgbouncer /var/log/pgbouncer && \
     chown -R pgbouncer:pgbouncer /etc/pgbouncer /var/log/pgbouncer
@@ -18,7 +18,10 @@ WORKDIR /etc/pgbouncer
 
 EXPOSE 6432
 
-# PgBouncer configuration environment variables
+# PgBouncer configuration environment variables.
+# PGBOUNCER_SET_DATABASE_PASSWORD is a yes/no flag, not a secret, and is part of
+# the public interface used by the compose files, so it is not renamed.
+# hadolint ignore=DL3064
 ENV PGBOUNCER_PORT=6432 \
   PGBOUNCER_DATABASE="*" \
   PGBOUNCER_EXTRA_FLAGS="" \
@@ -29,7 +32,7 @@ ENV PGBOUNCER_PORT=6432 \
 
 # Health check: ensure PgBouncer is listening on port 6432
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
-  CMD bash -c 'timeout 1 bash -c "</dev/tcp/localhost/6432" && echo OK || exit 1'
+  CMD ["bash", "-c", "timeout 1 bash -c '</dev/tcp/localhost/6432' && echo OK || exit 1"]
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["pgbouncer", "/etc/pgbouncer/pgbouncer.ini"]
