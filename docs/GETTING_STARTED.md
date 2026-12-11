@@ -102,9 +102,9 @@ Once the containers have started and finished initializing, the sandbox ODS web 
 | Application | URL |
 |:----------|:----------|
 | Swagger UI | https://localhost |
-| Sandbox Admin | https://localhost/admin |    |
+| Sandbox Admin | https://localhost/admin |
 | ODS API | https://localhost/api |
-
+| ODS Admin API | https://localhost/adminapi |
 
 ### Step 9: Clean Up the Environment
 
