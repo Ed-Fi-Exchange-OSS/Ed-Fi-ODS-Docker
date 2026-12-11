@@ -23,10 +23,11 @@ updates:
           - minor
           - patch
 
-  # Docker base images. Dependabot does not recurse, so each Dockerfile directory
-  # is listed. Major version updates are opened as separate, ungrouped PRs.
+  # Docker base images in every <Image>/Alpine/Dockerfile. Minor and patch
+  # updates are grouped into one PR; major updates are opened separately.
   - package-ecosystem: docker
-    directory: /Web-Gateway/Alpine
+    directories:
+      - /*/Alpine
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
@@ -35,52 +36,7 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     groups:
-      web-gateway-docker:
-        update-types:
-          - minor
-          - patch
-
-  - package-ecosystem: docker
-    directory: /Web-Gateway-Sandbox/Alpine
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 5
-    labels:
-      - dependencies
-    commit-message:
-      prefix: "chore(deps)"
-    groups:
-      web-gateway-sandbox-docker:
-        update-types:
-          - minor
-          - patch
-
-  - package-ecosystem: docker
-    directory: /PgBouncer/Alpine
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 5
-    labels:
-      - dependencies
-    commit-message:
-      prefix: "chore(deps)"
-    groups:
-      pgbouncer-docker:
-        update-types:
-          - minor
-          - patch
-
-  - package-ecosystem: docker
-    directory: /Compose-Generator/Alpine
-    schedule:
-      interval: monthly
-    open-pull-requests-limit: 5
-    labels:
-      - dependencies
-    commit-message:
-      prefix: "chore(deps)"
-    groups:
-      compose-generator-docker:
+      docker-base-images:
         update-types:
           - minor
           - patch

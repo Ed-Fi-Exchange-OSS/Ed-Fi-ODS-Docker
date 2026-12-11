@@ -24,22 +24,16 @@ on:
 
 jobs:
   hadolint:
-    name: Lint ${{ matrix.dockerfile }}
+    name: Lint Dockerfiles
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        dockerfile:
-          - Web-Gateway/Alpine/Dockerfile
-          - Web-Gateway-Sandbox/Alpine/Dockerfile
-          - PgBouncer/Alpine/Dockerfile
-          - Compose-Generator/Alpine/Dockerfile
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Lints every file named Dockerfile in the repository.
       - name: Run Hadolint
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # 3.5.0
         with:
-          dockerfile: ${{ matrix.dockerfile }}
+          dockerfile: Dockerfile
+          recursive: true
           failure-threshold: warning

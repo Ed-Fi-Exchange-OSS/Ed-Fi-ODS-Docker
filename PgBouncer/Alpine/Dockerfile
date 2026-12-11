@@ -5,7 +5,12 @@
 
 FROM alpine:3.22
 
-RUN apk add --no-cache bash=~5.2 pgbouncer=~1.24 && \
+# Packages are not version-pinned: each Alpine release branch carries a single
+# version of each package, so the alpine tag above already fixes the package set.
+# Explicit pins would break the build whenever Dependabot bumps the base image
+# to a release with newer bash or pgbouncer, and no CI job builds this image.
+# hadolint ignore=DL3018
+RUN apk add --no-cache bash pgbouncer && \
     adduser -D -H -s /sbin/nologin pgbouncer && \
     mkdir -p /etc/pgbouncer /var/log/pgbouncer && \
     chown -R pgbouncer:pgbouncer /etc/pgbouncer /var/log/pgbouncer
