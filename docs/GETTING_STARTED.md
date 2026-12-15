@@ -58,9 +58,9 @@ GATEWAY_TAG=v3
 
 # Specify a health check URL for ODS API, Admin App, Sandbox, and Swagger.
 # RECOMMENDED: To use the default internal health check endpoints, set:
-API_HEALTHCHECK_TEST="curl -f http://localhost/health"
-SANDBOX_HEALTHCHECK_TEST="curl -f http://localhost/health"
-SWAGGER_HEALTHCHECK_TEST="curl -f http://localhost/health"
+API_HEALTHCHECK_TEST="wget -q -O /dev/null http://localhost/health"
+SANDBOX_HEALTHCHECK_TEST="wget -q -O /dev/null http://localhost/health"
+SWAGGER_HEALTHCHECK_TEST="wget -q -O /dev/null http://localhost/health"
 ```
 
 *For detailed information on configuring environment variables, please refer to the [Docker Deployment document](https://docs.ed-fi.org/reference/docker/) in Tech Docs.*
