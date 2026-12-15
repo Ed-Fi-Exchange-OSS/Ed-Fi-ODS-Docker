@@ -52,8 +52,9 @@ SANDBOX_ADMIN_VIRTUAL_NAME=admin
 TPDM_ENABLED=true
 ODS_CONNECTION_STRING_ENCRYPTION_KEY=<base64-encoded 256-bit key>
 
-TAG=7.2
-GATEWAY_TAG=v3
+TAG=7.3.2
+GATEWAY_TAG=v3.2.0
+ADMINAPI_DB_TAG=v2.4.0
 
 
 # Specify a health check URL for ODS API, Admin App, Sandbox, and Swagger.
