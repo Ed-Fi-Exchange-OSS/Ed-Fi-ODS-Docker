@@ -2,7 +2,7 @@
 Provides docker deployment for nginx as a proxy for the Ed-Fi ODS/API, along with the SwaggerUI, and the Sandbox Admin tool.
 
 ## Image Variants
-The only supported image at this time is an Alpine-based implementation using [nginxinc/nginx-unprivileged](https://hub.docker.com/r/nginxinc/nginx-unprivileged).
+The only supported image at this time is an Alpine-based implementation using [nginx/nginx-unprivileged](https://hub.docker.com/r/nginx/nginx-unprivileged).
 
 `edfialliance/ods-api-web-gateway-sandbox:<version>`
 
