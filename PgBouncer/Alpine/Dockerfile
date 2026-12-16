@@ -3,7 +3,7 @@
 # The Ed-Fi Alliance licenses this file to you under the Apache License, Version 2.0.
 # See the LICENSE and NOTICES files in the project root for more information.
 
-FROM alpine:3.22
+FROM alpine:3.24
 
 # Packages are not version-pinned: each Alpine release branch carries a single
 # version of each package, so the alpine tag above already fixes the package set.
