@@ -10,6 +10,12 @@ LABEL maintainer="Ed-Fi Alliance, LLC and Contributors <techsupport@ed-fi.org>"
 ENV ODS_VIRTUAL_NAME=api
 ENV ADMIN_API_VIRTUAL_NAME=adminapi
 
+# The base image can lag behind Alpine security fixes, so upgrade the installed
+# packages at build time.
+USER root
+RUN apk upgrade --no-cache
+USER 101
+
 COPY ./default.conf.template /etc/nginx/templates/
 
 EXPOSE 443

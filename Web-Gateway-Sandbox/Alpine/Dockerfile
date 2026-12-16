@@ -11,6 +11,12 @@ ENV ODS_VIRTUAL_NAME=api
 ENV SANDBOX_ADMIN_VIRTUAL_NAME=admin
 ENV DOCS_VIRTUAL_NAME=docs
 
+# The base image can lag behind Alpine security fixes, so upgrade the installed
+# packages at build time.
+USER root
+RUN apk upgrade --no-cache
+USER 101
+
 COPY ./default.conf.template /etc/nginx/templates/
 
 EXPOSE 443
