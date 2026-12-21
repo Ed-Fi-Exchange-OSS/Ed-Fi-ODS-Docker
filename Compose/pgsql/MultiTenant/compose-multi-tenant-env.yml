@@ -146,7 +146,7 @@ services:
       AppSettings__AdminApiMode: ${ADMINAPI_MODE:-V2}
       AppSettings__DatabaseEngine: "PostgreSql"
       AppSettings__EnableApplicationResetEndpoint: ${ENABLE_APPLICATION_RESET_ENDPOINT:-true} 
-      AppSettings__EncryptionKey: "TDMyNH0lJmo7aDRnNXYoSmAwSXQpV09nbitHSWJTKn0="
+      AppSettings__EncryptionKey: "${ODS_CONNECTION_STRING_ENCRYPTION_KEY}"
       AppSettings__PathBase: ${ADMIN_API_VIRTUAL_NAME:-adminapi}
       AppSettings__PreventDuplicateApplications: "${PREVENT_DUPLICATE_APPLICATIONS:-false}"
       AdminConsoleSettings__CorsSettings__AllowedOrigins: "${ALLOWED_ORIGINS:-https://localhost}"
