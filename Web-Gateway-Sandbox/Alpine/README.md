@@ -1,5 +1,5 @@
 # Ed-Fi Web Gateway Sandbox
-Provides docker deployment for nginx as a proxy for the Ed-Fi ODS/API, along with the SwaggerUI, and the Sandbox Admin tool.
+Provides docker deployment for nginx as a proxy for the Ed-Fi ODS/API, along with the SwaggerUI, Admin API, Admin App, and Keycloak.
 
 ## Image Variants
 The only supported image at this time is an Alpine-based implementation using [nginx/nginx-unprivileged](https://hub.docker.com/r/nginx/nginx-unprivileged).
@@ -9,7 +9,7 @@ The only supported image at this time is an Alpine-based implementation using [n
 ## Supported Environment Variables
 ```
 ODS_VIRTUAL_NAME=<virtual name for the ods endpoint>
-SANDBOX_ADMIN_VIRTUAL_NAME=<virtual name for the sandbox admin endpoint>
+ADMIN_API_VIRTUAL_NAME=<virtual name for the Admin API endpoint>
 DOCS_VIRTUAL_NAME=<virtual name for the swagger ui endpoint>
 ```
 

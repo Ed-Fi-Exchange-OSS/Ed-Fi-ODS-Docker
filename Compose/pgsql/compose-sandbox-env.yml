@@ -14,6 +14,7 @@ services:
       TPDM_ENABLED: "${TPDM_ENABLED:-true}"
     volumes:
       - vol-db-ods:/var/lib/postgresql/data
+      - ./AdminApp/ods-templates.sh:/docker-entrypoint-initdb.d/zz-ods-templates.sh:ro
     restart: always
     container_name: ed-fi-db-ods
     healthcheck:
@@ -39,7 +40,7 @@ services:
     image: edfialliance/ods-api-web-gateway-sandbox:${GATEWAY_TAG}
     environment:
       ODS_VIRTUAL_NAME: "${ODS_VIRTUAL_NAME:-api}"
-      SANDBOX_ADMIN_VIRTUAL_NAME: "${SANDBOX_ADMIN_VIRTUAL_NAME:-admin}"
+      ADMIN_API_VIRTUAL_NAME: "${ADMIN_API_VIRTUAL_NAME:-adminapi}"
     ports:
       - "443:443"
     container_name: ed-fi-gateway
@@ -49,7 +50,10 @@ services:
       - ../../ssl:/ssl/
     depends_on:
       - api
-      - admin
+      - adminapi
+      - adminapp-api
+      - adminapp-fe
+      - keycloak
       - swagger
 
   api:
@@ -74,7 +78,6 @@ services:
     depends_on:
       - pb-ods
       - pb-admin
-      - admin
     restart: always
     hostname: api
     container_name: ed-fi-ods-api
@@ -83,40 +86,190 @@ services:
       start_period: "60s"
       retries: 3
 
-  admin:
-    image: edfialliance/ods-api-web-sandbox-admin:${TAG}
+  adminapi:
+    image: edfialliance/ods-admin-api:${ADMINAPI_TAG}
     environment:
+      ADMIN_POSTGRES_HOST: pb-admin
+      ADMIN_WAIT_POSTGRES_HOSTS: "pb-admin "
       POSTGRES_USER: "${POSTGRES_USER}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
       POSTGRES_PORT: "${PGBOUNCER_LISTEN_PORT:-6432}"
-      ADMIN_USER: "${ADMIN_USER}"
-      ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
+      AppSettings__AdminApiMode: v2
+      AppSettings__DatabaseEngine: "PostgreSql"
+      # Must match the ODS/API key: Admin API encrypts the connection strings of the instances it creates.
+      AppSettings__EncryptionKey: "${ODS_CONNECTION_STRING_ENCRYPTION_KEY}"
+      AppSettings__MultiTenancy: "false"
+      AppSettings__PathBase: "${ADMIN_API_VIRTUAL_NAME:-adminapi}"
+      Authentication__AllowRegistration: "true"
+      Authentication__IssuerUrl: "https://localhost/${ADMIN_API_VIRTUAL_NAME:-adminapi}"
+      Authentication__SigningKey: "${SIGNING_KEY}"
+      ConnectionStrings__EdFi_Admin: "host=pb-admin;port=${PGBOUNCER_LISTEN_PORT:-6432};username=${POSTGRES_USER};password=${POSTGRES_PASSWORD};database=EdFi_Admin;pooling=true"
+      ConnectionStrings__EdFi_Security: "host=pb-admin;port=${PGBOUNCER_LISTEN_PORT:-6432};username=${POSTGRES_USER};password=${POSTGRES_PASSWORD};database=EdFi_Security;pooling=true"
+      ConnectionStrings__EdFi_Ods: "host=pb-ods;port=${PGBOUNCER_LISTEN_PORT:-6432};username=${POSTGRES_USER};password=${POSTGRES_PASSWORD};database=EdFi_Ods;pooling=true"
+      # Admin API creates and drops ODS databases, so it connects to db-ods directly.
+      ConnectionStrings__EdFi_Master: "host=db-ods;port=5432;username=${POSTGRES_USER};password=${POSTGRES_PASSWORD};database=postgres;pooling=false"
+      EdFiApiDiscoveryUrl: "https://localhost/${ODS_VIRTUAL_NAME:-api}/"
+      EnableDockerEnvironment: "true"
+      ReverseProxy__UseForwardedHeaders: "true"
+      # Trust the X-Forwarded-* headers set by the gateway on the Docker networks.
+      ReverseProxy__KnownNetworks: "172.16.0.0/12,192.168.0.0/16"
+      ADMIN_API_HEALTHCHECK_TEST: ${ADMIN_API_HEALTHCHECK_TEST?Please consult env.example to set the Admin API healthcheck test}
+    depends_on:
+      - pb-admin
+      - pb-ods
+      - db-ods
+    restart: always
+    hostname: adminapi
+    container_name: ed-fi-adminapi
+    healthcheck:
+      test: $$ADMIN_API_HEALTHCHECK_TEST
+      start_period: "60s"
+      retries: 3
+
+  db-adminapp:
+    image: postgres:${ADMINAPP_DB_TAG:-16-alpine}
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: sbaa
+    volumes:
+      - vol-db-adminapp:/var/lib/postgresql/data
+    restart: always
+    container_name: ed-fi-db-adminapp
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d sbaa"]
+      start_period: "30s"
+      retries: 5
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:${KEYCLOAK_TAG}
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: "${KEYCLOAK_ADMIN:-admin}"
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD}"
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_PROTOCOL: https
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "false"
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      BASE_URL: https://localhost
+      KEYCLOAK_EDFIADMINAPP_CLIENT_SECRET: "${KEYCLOAK_ADMINAPP_CLIENT_SECRET}"
+      ADMINAPP_ADMIN_USER: "${ADMINAPP_ADMIN_USER:-admin@example.com}"
+      ADMINAPP_ADMIN_PASSWORD: "${ADMINAPP_ADMIN_PASSWORD}"
+      ADMINAPP_INIT_CLIENT_ID: sandbox-init
+      ADMINAPP_INIT_CLIENT_SECRET: "${KEYCLOAK_ADMINAPP_CLIENT_SECRET}-init"
+    volumes:
+      - vol-keycloak:/opt/keycloak/data
+      - ./AdminApp/realm-config.json:/tmp/realm-config.tmpl:ro
+      - ./AdminApp/keycloak-start.sh:/tmp/keycloak-start.sh:ro
+    entrypoint: ["bash", "/tmp/keycloak-start.sh"]
+    restart: always
+    hostname: keycloak
+    container_name: ed-fi-keycloak
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/ready"]
+      start_period: "60s"
+      interval: "10s"
+      retries: 12
+
+  adminapp-api:
+    image: edfialliance/admin-app-api:${ADMINAPP_TAG}
+    # Admin App registers its identity provider only once, when it starts. It reaches
+    # Keycloak through the gateway, so wait until both are ready. This uses
+    # Node.js because curl always resolves localhost to the container itself.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        until node -e 'fetch("https://localhost/auth/realms/edfi").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'; do
+          echo "Waiting for Keycloak..."
+          sleep 5
+        done
+        exec dumb-init -- node dist/packages/api/main.js
+    environment:
+      NODE_EXTRA_CA_CERTS: /app/ssl/server.crt
+      DB_ENGINE: pgsql
+      DB_SSL: "false"
+      DB_SECRET_VALUE: '{"DB_HOST":"db-adminapp","DB_PORT":5432,"DB_USERNAME":"${POSTGRES_USER}","DB_PASSWORD":"${POSTGRES_PASSWORD}","DB_DATABASE":"sbaa"}'
+      DB_ENCRYPTION_SECRET_VALUE: '{"KEY":"${ADMINAPP_DB_ENCRYPTION_KEY}","IV":"unused"}'
+      SESSION_SECRET_VALUE: '["${ADMINAPP_SESSION_SECRET}"]'
+      SAMPLE_OIDC_CONFIG: '{"clientSecret":"${KEYCLOAK_ADMINAPP_CLIENT_SECRET}"}'
+      USE_YOPASS: "false"
+      ADMIN_USERNAME: "${ADMINAPP_ADMIN_USER:-admin@example.com}"
+    volumes:
+      - ../../ssl/server.crt:/app/ssl/server.crt:ro
+    extra_hosts:
+      - "localhost:host-gateway"
+    depends_on:
+      db-adminapp:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    restart: always
+    hostname: adminapp-api
+    container_name: ed-fi-adminapp-api
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3333/api/healthcheck || exit 1"]
+      start_period: "90s"
+      interval: "30s"
+      retries: 3
+
+  adminapp-fe:
+    image: edfialliance/admin-app-fe:${ADMINAPP_TAG}
+    environment:
+      VITE_API_URL: https://localhost/adminapp-api
+      VITE_OIDC_ID: "1"
+      VITE_BASE_PATH: /adminapp/
+      VITE_IDP_ACCOUNT_URL: https://localhost/auth/realms/edfi/account/
+    volumes:
+      - ./AdminApp/fe-nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - adminapp-api
+    restart: always
+    hostname: adminapp-fe
+    container_name: ed-fi-adminapp-fe
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:4200/health || exit 1"]
+      start_period: "30s"
+      interval: "30s"
+      retries: 3
+
+  # Creates the minimal and populated sandboxes and the Admin App team, then exits.
+  sandbox-init:
+    image: edfialliance/admin-app-api:${ADMINAPP_TAG}
+    entrypoint: ["node", "/tmp/sandbox-init.js"]
+    environment:
+      NODE_EXTRA_CA_CERTS: /app/ssl/server.crt
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
       MINIMAL_KEY: "${MINIMAL_KEY}"
       MINIMAL_SECRET: "${MINIMAL_SECRET}"
       POPULATED_KEY: "${POPULATED_KEY}"
       POPULATED_SECRET: "${POPULATED_SECRET}"
-      ODS_POSTGRES_HOST: pb-ods
-      ADMIN_POSTGRES_HOST: pb-admin
-      PathBase: "${SANDBOX_ADMIN_VIRTUAL_NAME:-admin}"
-      OAuthUrl: "https://localhost/${ODS_VIRTUAL_NAME:-api}/oauth/"
-      SANDBOX_HEALTHCHECK_TEST: ${SANDBOX_HEALTHCHECK_TEST?Please consult env.example to set the API healthcheck test}
-      NPG_POOLING_ENABLED: "${NPG_POOLING_ENABLED:-false}"
-      NPG_SANDBOX_MAX_POOL_SIZE_ODS: "${NPG_SANDBOX_MAX_POOL_SIZE_ODS}"
-      NPG_SANDBOX_MAX_POOL_SIZE_ADMIN: "${NPG_SANDBOX_MAX_POOL_SIZE_ADMIN}"
-      NPG_SANDBOX_MAX_POOL_SIZE_SECURITY: "${NPG_SANDBOX_MAX_POOL_SIZE_SECURITY}"
-      NPG_SANDBOX_MAX_POOL_SIZE_MASTER: "${NPG_SANDBOX_MAX_POOL_SIZE_MASTER}"
+      ODS_API_URL: "https://localhost/${ODS_VIRTUAL_NAME:-api}"
+      ADMIN_API_URL: "https://localhost/${ADMIN_API_VIRTUAL_NAME:-adminapi}"
+      ADMINAPP_API_URL: https://localhost/adminapp-api
+      OIDC_TOKEN_URL: https://localhost/auth/realms/edfi/protocol/openid-connect/token
+      ADMINAPP_INIT_CLIENT_ID: sandbox-init
+      ADMINAPP_INIT_CLIENT_SECRET: "${KEYCLOAK_ADMINAPP_CLIENT_SECRET}-init"
+      ADMINAPP_ADMIN_USER: "${ADMINAPP_ADMIN_USER:-admin@example.com}"
     volumes:
-      - ${LOGS_FOLDER}:/app/logs
+      - ./AdminApp/sandbox-init.js:/tmp/sandbox-init.js:ro
+      - ../../ssl/server.crt:/app/ssl/server.crt:ro
+    extra_hosts:
+      - "localhost:host-gateway"
     depends_on:
-      - pb-ods
-      - pb-admin
-    restart: always
-    hostname: admin
-    container_name: ed-fi-sandbox-admin
+      nginx:
+        condition: service_started
+      adminapp-api:
+        condition: service_healthy
+    restart: on-failure:3
+    # Not a web server, unlike the other containers that use this image.
     healthcheck:
-      test: $$SANDBOX_HEALTHCHECK_TEST
-      start_period: "60s"
-      retries: 3
+      disable: true
+    container_name: ed-fi-sandbox-init
 
   swagger:
     image: edfialliance/ods-api-swaggerui:${TAG}
@@ -128,7 +281,6 @@ services:
       SWAGGER_HEALTHCHECK_TEST: ${SWAGGER_HEALTHCHECK_TEST?Please consult env.example to set the SWAGGER healthcheck test}
     depends_on:
       - api
-      - admin
       - pb-ods
       - pb-admin
     restart: always
@@ -182,3 +334,9 @@ volumes:
   vol-db-ods:
     driver: local
     name: vol-db-ods
+  vol-db-adminapp:
+    driver: local
+    name: vol-db-adminapp
+  vol-keycloak:
+    driver: local
+    name: vol-keycloak
