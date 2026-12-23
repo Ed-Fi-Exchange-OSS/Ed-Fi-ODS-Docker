@@ -11,3 +11,13 @@ services:
   pb-ods:
     ports:
       - "5402:${PGBOUNCER_LISTEN_PORT:-6432}"
+
+  # Uncomment to supply your own SQL dump files for the Ods_Minimal_Template/Ods_Populated_Template
+  # databases used by Admin API's Instance Management feature (AppSettings__EnableDataStoreManagement).
+  # Without a mounted file, Ods_Minimal_Template is built from the SQL bundled in the db-ods image;
+  # Ods_Populated_Template is only built when EdFi.Ods.Populated.Template.sql is mounted. Point each
+  # SQL_BACKUPS_FOLDER* variable below at a host folder containing EdFi.Ods.Minimal.Template.sql and/or
+  # EdFi.Ods.Populated.Template.sql. Applied only on db-ods's first startup (empty data volume).
+  # db-ods:
+  #   volumes:
+  #     - ${SQL_BACKUPS_FOLDER}:/var/opt/pgsql/data/sql-backups/:ro

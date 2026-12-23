@@ -12,8 +12,14 @@ services:
       POSTGRES_USER: "${POSTGRES_USER}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
       TPDM_ENABLED: "${TPDM_ENABLED:-true}"
+      MINIMAL_SQL_PATH: "${MINIMAL_SQL_PATH:-/var/opt/pgsql/data/sql-backups/EdFi.Ods.Minimal.Template.sql}"
+      POPULATED_SQL_PATH: "${POPULATED_SQL_PATH:-/var/opt/pgsql/data/sql-backups/EdFi.Ods.Populated.Template.sql}"
     volumes:
       - vol-db-ods:/var/lib/postgresql/data
+      # Creates Ods_Minimal_Template (from the SQL bundled in this image, or a mounted file) and
+      # Ods_Populated_Template (only if mounted - see the SQL_BACKUPS_FOLDER example in
+      # compose-single-tenant-env.override.yml.example) for Admin API's Instance Management feature.
+      - ./ods-template-databases.sh:/docker-entrypoint-initdb.d/z-ods-template-databases.sh
     restart: always
     container_name: ed-fi-db-ods
     healthcheck:
@@ -27,6 +33,8 @@ services:
       POSTGRES_USER: "${POSTGRES_USER}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
       ODS_PGBOUNCER_PORT: "${PGBOUNCER_LISTEN_PORT:-6432}"
+      # Used by bootstrap.sh to encrypt the OdsInstances connection strings it seeds.
+      ODS_CONNECTION_STRING_ENCRYPTION_KEY: "${ODS_CONNECTION_STRING_ENCRYPTION_KEY}"
       ODS_POSTGRES_HOST: pb-ods
       API_MODE: "${ADMIN_API_MODE}"
     volumes:
@@ -92,19 +100,30 @@ services:
       ADMIN_WAIT_POSTGRES_HOSTS: "pb-admin "
       AdminConsoleSettings__CorsSettings__AllowedOrigins: "${ALLOWED_ORIGINS:-https://localhost}"
       AdminConsoleSettings__CorsSettings__EnableCors: "${ENABLE_CORS:-false}"
-      AppSettings__AdminApiMode: ${ADMINAPI_MODE:-V2}
+      AppSettings__AdminApiMode: ${ADMINAPI_MODE:-V3}
       AppSettings__DatabaseEngine: "PostgreSql"
       AppSettings__DefaultPageSizeLimit: ${PAGING_LIMIT:-25}
       AppSettings__DefaultPageSizeOffset: ${PAGING_OFFSET:-0}
-      AppSettings__EnableApplicationResetEndpoint: ${ENABLE_APPLICATION_RESET_ENDPOINT:-true} 
-      AppSettings__EncryptionKey: "TDMyNH0lJmo7aDRnNXYoSmAwSXQpV09nbitHSWJTKn0="
+      AppSettings__EnableApplicationResetEndpoint: ${ENABLE_APPLICATION_RESET_ENDPOINT:-true}
+      AppSettings__EnableDataStoreManagement: ${ENABLE_DATA_STORE_MANAGEMENT:-false}
+      # Must match the ODS API's ODS_CONNECTION_STRING_ENCRYPTION_KEY: Admin API encrypts the connection
+      # strings it writes to EdFi_Admin.OdsInstances (e.g. for Instance Management), and the ODS API
+      # decrypts them with that key.
+      AppSettings__EncryptionKey: "${ODS_CONNECTION_STRING_ENCRYPTION_KEY}"
       AppSettings__MultiTenancy: "${MULTITENANCY_ENABLED:-false}"
       AppSettings__PathBase: ${ADMIN_API_VIRTUAL_NAME:-adminapi}
+      AppSettings__PreventDuplicateApplications: "${PREVENT_DUPLICATE_APPLICATIONS:-false}"
+      AuditLogging__Enabled: ${AUDIT_LOGGING_ENABLED:-true}
+      # Admin API runs behind the nginx gateway, which sends X-Forwarded-For/Proto/Host.
+      ReverseProxy__UseForwardedHeaders: ${REVERSE_PROXY_USE_FORWARDED_HEADERS:-true}
+      ReverseProxy__KnownNetworks: "${REVERSE_PROXY_KNOWN_NETWORKS:-172.16.0.0/12,192.168.0.0/16}"
       Authentication__AllowRegistration: true
       Authentication__IssuerUrl: ${ISSUER_URL}
       Authentication__SigningKey: ${SIGNING_KEY}
       ConnectionStrings__EdFi_Admin: "host=pb-admin;port=${POSTGRES_PORT:-6432};username=${POSTGRES_USER};password=${POSTGRES_PASSWORD};database=EdFi_Admin;pooling=true"
       ConnectionStrings__EdFi_Security: "host=pb-admin;port=${POSTGRES_PORT:-6432};username=${POSTGRES_USER};password=${POSTGRES_PASSWORD};database=EdFi_Security;pooling=true"
+      ConnectionStrings__EdFi_Ods: "host=pb-ods;port=${POSTGRES_PORT:-6432};username=${POSTGRES_USER};password=${POSTGRES_PASSWORD};database=EdFi_Ods;pooling=true"
+      ConnectionStrings__EdFi_Master: "host=pb-ods;port=${POSTGRES_PORT:-6432};username=${POSTGRES_USER};password=${POSTGRES_PASSWORD};database=postgres;pooling=true"
       EnableDockerEnvironment: true
       IpRateLimiting__EnableEndpointRateLimiting: ${IPRATELIMITING__ENABLEENDPOINTRATELIMITING:-false}
       IpRateLimiting__StackBlockedRequests: ${IPRATELIMITING__STACKBLOCKEDREQUESTS:-false}
@@ -117,6 +136,7 @@ services:
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
       POSTGRES_PORT: "${PGBOUNCER_LISTEN_PORT:-6432}"
       POSTGRES_USER: "${POSTGRES_USER}"
+      SwaggerSettings__EnableSwagger: "true"
     depends_on:
       - pb-admin
     restart: always
