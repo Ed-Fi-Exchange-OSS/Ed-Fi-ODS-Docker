@@ -6,7 +6,7 @@
 
 # Imports the "edfi" realm used by Admin App, starts Keycloak, and creates the
 # Admin App administrator user and the client used by sandbox-init.js if they
-# don't exist yet.
+# don't exist yet. The administrator's password is set again on every start.
 set -e
 
 KCADM="/opt/keycloak/bin/kcadm.sh"
@@ -27,16 +27,32 @@ sed -e "s|{{BASE_URL}}|${BASE_URL}|g" \
 /opt/keycloak/bin/kc.sh start-dev &
 KEYCLOAK_PID=$!
 
-until $KCADM config credentials --server http://localhost:8080/auth --realm master \
-    --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" $KCADM_CONFIG > /dev/null 2>&1; do
+# Reports the problem and stays up without /tmp/ready. The container then becomes unhealthy and
+# "docker compose up" fails. If the script ended here, the container would restart forever instead.
+fail() {
+  echo "ERROR: $1" >&2
+  wait $KEYCLOAK_PID
+  exit 1
+}
+
+attempt=1
+until LOGIN_ERROR=$($KCADM config credentials --server http://localhost:8080/auth --realm master \
+    --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" $KCADM_CONFIG 2>&1); do
+  if [[ "$LOGIN_ERROR" == *"Invalid user credentials"* ]]; then
+    fail "Keycloak rejected KEYCLOAK_ADMIN_PASSWORD. Keycloak keeps the password from its first start, so set KEYCLOAK_ADMIN_PASSWORD to that value, or remove the vol-keycloak volume."
+  fi
+  if [ "$attempt" -eq 40 ]; then
+    fail "Could not sign in to Keycloak with KEYCLOAK_ADMIN_PASSWORD: $LOGIN_ERROR"
+  fi
+  attempt=$((attempt + 1))
   sleep 5
 done
 
 if [ -z "$($KCADM get users -r edfi -q exact=true -q username="$ADMINAPP_ADMIN_USER" --fields id --format csv --noquotes $KCADM_CONFIG)" ]; then
   $KCADM create users -r edfi -s username="$ADMINAPP_ADMIN_USER" -s email="$ADMINAPP_ADMIN_USER" \
     -s emailVerified=true -s enabled=true -s firstName=Admin -s lastName=User $KCADM_CONFIG
-  $KCADM set-password -r edfi --username "$ADMINAPP_ADMIN_USER" --new-password "$ADMINAPP_ADMIN_PASSWORD" $KCADM_CONFIG
 fi
+$KCADM set-password -r edfi --username "$ADMINAPP_ADMIN_USER" --new-password "$ADMINAPP_ADMIN_PASSWORD" $KCADM_CONFIG
 
 if [ -z "$($KCADM get clients -r edfi -q clientId="$ADMINAPP_INIT_CLIENT_ID" --fields id --format csv --noquotes $KCADM_CONFIG)" ]; then
   SCOPE_ID=$($KCADM get client-scopes -r edfi --fields id,name --format csv --noquotes $KCADM_CONFIG | grep ',login:app$' | cut -d, -f1)

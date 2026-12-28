@@ -103,7 +103,7 @@ services:
       # can register a client with full access to Admin API.
       Authentication__AllowRegistration: "${ADMIN_API_ALLOW_REGISTRATION:-true}"
       Authentication__IssuerUrl: "https://localhost/${ADMIN_API_VIRTUAL_NAME:-adminapi}"
-      Authentication__SigningKey: "${SIGNING_KEY}"
+      Authentication__SigningKey: "${SIGNING_KEY:?Please consult env.example to set SIGNING_KEY}"
       ConnectionStrings__EdFi_Admin: "host=pb-admin;port=${PGBOUNCER_LISTEN_PORT:-6432};username=${POSTGRES_USER};password=${POSTGRES_PASSWORD};database=EdFi_Admin;pooling=true"
       ConnectionStrings__EdFi_Security: "host=pb-admin;port=${PGBOUNCER_LISTEN_PORT:-6432};username=${POSTGRES_USER};password=${POSTGRES_PASSWORD};database=EdFi_Security;pooling=true"
       ConnectionStrings__EdFi_Ods: "host=pb-ods;port=${PGBOUNCER_LISTEN_PORT:-6432};username=${POSTGRES_USER};password=${POSTGRES_PASSWORD};database=EdFi_Ods;pooling=true"
@@ -146,7 +146,7 @@ services:
     image: quay.io/keycloak/keycloak:${KEYCLOAK_TAG}
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: "${KEYCLOAK_ADMIN:-admin}"
-      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD}"
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:?Please consult env.example to set KEYCLOAK_ADMIN_PASSWORD}"
       KC_HOSTNAME: localhost
       KC_HOSTNAME_PROTOCOL: https
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "false"
@@ -156,9 +156,9 @@ services:
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
       BASE_URL: https://localhost
-      KEYCLOAK_EDFIADMINAPP_CLIENT_SECRET: "${KEYCLOAK_ADMINAPP_CLIENT_SECRET}"
+      KEYCLOAK_EDFIADMINAPP_CLIENT_SECRET: "${KEYCLOAK_ADMINAPP_CLIENT_SECRET:?Please consult env.example to set KEYCLOAK_ADMINAPP_CLIENT_SECRET}"
       ADMINAPP_ADMIN_USER: "${ADMINAPP_ADMIN_USER:-admin@example.com}"
-      ADMINAPP_ADMIN_PASSWORD: "${ADMINAPP_ADMIN_PASSWORD}"
+      ADMINAPP_ADMIN_PASSWORD: "${ADMINAPP_ADMIN_PASSWORD:?Please consult env.example to set ADMINAPP_ADMIN_PASSWORD}"
       ADMINAPP_INIT_CLIENT_ID: sandbox-init
       ADMINAPP_INIT_CLIENT_SECRET: "${KEYCLOAK_ADMINAPP_CLIENT_SECRET}-init"
     volumes:
@@ -195,8 +195,8 @@ services:
       DB_ENGINE: pgsql
       DB_SSL: "false"
       DB_SECRET_VALUE: '{"DB_HOST":"db-adminapp","DB_PORT":5432,"DB_USERNAME":"${POSTGRES_USER}","DB_PASSWORD":"${POSTGRES_PASSWORD}","DB_DATABASE":"sbaa"}'
-      DB_ENCRYPTION_SECRET_VALUE: '{"KEY":"${ADMINAPP_DB_ENCRYPTION_KEY}","IV":"unused"}'
-      SESSION_SECRET_VALUE: '["${ADMINAPP_SESSION_SECRET}"]'
+      DB_ENCRYPTION_SECRET_VALUE: '{"KEY":"${ADMINAPP_DB_ENCRYPTION_KEY:?Please consult env.example to set ADMINAPP_DB_ENCRYPTION_KEY}","IV":"unused"}'
+      SESSION_SECRET_VALUE: '["${ADMINAPP_SESSION_SECRET:?Please consult env.example to set ADMINAPP_SESSION_SECRET}"]'
       SAMPLE_OIDC_CONFIG: '{"clientSecret":"${KEYCLOAK_ADMINAPP_CLIENT_SECRET}"}'
       USE_YOPASS: "false"
       ADMIN_USERNAME: "${ADMINAPP_ADMIN_USER:-admin@example.com}"

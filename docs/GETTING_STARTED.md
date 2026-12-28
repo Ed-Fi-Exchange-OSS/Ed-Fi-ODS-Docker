@@ -164,4 +164,7 @@ In addition to the example compose files in the `Compose` folder,  the `Compose-
 
 ## Troubleshooting
 
+- **Upgrading from a sandbox with Sandbox Admin**: This environment uses new database volumes, `vol-sandbox-db-ods` and `vol-sandbox-db-admin`, and creates the sandboxes again. Your earlier data stays in `vol-db-ods` and `vol-db-admin`. The single-tenant environments use those names too, so check that you don't need them before you remove them.
+- **Changed passwords and secrets**: `KEYCLOAK_ADMIN_PASSWORD`, `KEYCLOAK_ADMINAPP_CLIENT_SECRET` and `ADMINAPP_DB_ENCRYPTION_KEY` apply on the first start only. If Keycloak doesn't start, check the output of `docker logs ed-fi-keycloak`.
+- **Keycloak administration**: The gateway doesn't expose the administration console. Use the `kcadm.sh` tool inside the `ed-fi-keycloak` container.
 - **Port Conflicts**: If you encounter port conflicts, ensure no other services are running on the host machine which use port 443, or modify which port the web gateway uses by creating a `compose-sandbox-env.override.yml` file as described in Step 5.
