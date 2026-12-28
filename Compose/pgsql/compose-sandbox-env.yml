@@ -37,7 +37,10 @@ services:
       retries: 3
 
   nginx:
-    image: edfialliance/ods-api-web-gateway-sandbox:${GATEWAY_TAG}
+    # Built here because the published images don't have the Admin App routes yet.
+    build:
+      context: ../../Web-Gateway-Sandbox/Alpine
+      dockerfile: Dockerfile
     environment:
       ODS_VIRTUAL_NAME: "${ODS_VIRTUAL_NAME:-api}"
       ADMIN_API_VIRTUAL_NAME: "${ADMIN_API_VIRTUAL_NAME:-adminapi}"
