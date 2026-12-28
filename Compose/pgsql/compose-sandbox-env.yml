@@ -329,13 +329,15 @@ services:
     depends_on:
       - db-ods
 
+# The database volumes have their own names because the single-tenant environments and the
+# earlier sandbox use vol-db-admin and vol-db-ods, which don't have the data this one needs.
 volumes:
   vol-db-admin:
     driver: local
-    name: vol-db-admin
+    name: vol-sandbox-db-admin
   vol-db-ods:
     driver: local
-    name: vol-db-ods
+    name: vol-sandbox-db-ods
   vol-db-adminapp:
     driver: local
     name: vol-db-adminapp
