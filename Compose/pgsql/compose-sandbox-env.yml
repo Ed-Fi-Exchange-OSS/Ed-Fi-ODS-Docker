@@ -50,10 +50,6 @@ services:
       - ../../ssl:/ssl/
     depends_on:
       - api
-      - adminapi
-      - adminapp-api
-      - adminapp-fe
-      - keycloak
       - swagger
 
   api:
