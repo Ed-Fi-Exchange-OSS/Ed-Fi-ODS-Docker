@@ -38,4 +38,6 @@ if (Test-Path $composeOverrideFilePath) {
 
 # Remove downloaded images
 docker rmi $(docker images --filter=reference="edfialliance/ods-*" -q)
+docker rmi $(docker images --filter=reference="edfialliance/admin-app-*" -q)
 docker rmi $(docker images --filter=reference="*ods-pb-*" -q)
+docker rmi $(docker images --filter=reference="sandbox-ods-nginx" -q)

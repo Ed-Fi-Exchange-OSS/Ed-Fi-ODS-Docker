@@ -8,6 +8,7 @@ FROM nginx/nginx-unprivileged:1.30.9-alpine3.24@sha256:4d4a6da0f8f556d28219a23cf
 LABEL maintainer="Ed-Fi Alliance, LLC and Contributors <techsupport@ed-fi.org>"
 
 ENV ODS_VIRTUAL_NAME=api
+ENV ADMIN_API_VIRTUAL_NAME=adminapi
 ENV SANDBOX_ADMIN_VIRTUAL_NAME=admin
 ENV DOCS_VIRTUAL_NAME=docs
 

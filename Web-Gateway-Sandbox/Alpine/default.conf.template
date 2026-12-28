@@ -19,6 +19,11 @@ server {
     ssl_certificate_key /ssl/server.key;
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
+    # The PostgreSQL and SQL Server sandboxes use this image with different services.
+    # A variable in proxy_pass makes nginx look up the service on each request, so it
+    # starts without the missing ones and returns 502 for their paths.
+    resolver 127.0.0.11 valid=30s;
+
     # Sourced from https://enable-cors.org/server_nginx.html with modifications
     location /${ODS_VIRTUAL_NAME} {
         proxy_pass  http://api;
@@ -28,12 +33,83 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 
-    location /${SANDBOX_ADMIN_VIRTUAL_NAME} {
-        proxy_pass  http://admin;
+    location /${ADMIN_API_VIRTUAL_NAME} {
+        set $adminapi adminapi;
+        proxy_pass  http://$adminapi;
+        proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Forwarded-Port 443;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # Sandbox Admin, only in the SQL Server sandbox
+    location /${SANDBOX_ADMIN_VIRTUAL_NAME} {
+        set $sandbox_admin admin;
+        proxy_pass  http://$sandbox_admin;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port 443;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # Admin App front end
+    location = /adminapp {
+        return 301 $scheme://$host/adminapp/;
+    }
+
+    location /adminapp/ {
+        # "set" has no effect after "rewrite ... break".
+        set $adminapp_fe adminapp-fe:4200;
+        rewrite ^/adminapp/(.*)$ /$1 break;
+        proxy_pass  http://$adminapp_fe;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port 443;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # Admin App API
+    location /adminapp-api/ {
+        # "set" has no effect after "rewrite ... break".
+        set $adminapp_api adminapp-api:3333;
+        rewrite ^/adminapp-api/(.*)$ /$1 break;
+        proxy_pass  http://$adminapp_api;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port 443;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        client_max_body_size 20M;
+    }
+
+    # Keycloak administration is only available from inside the keycloak container.
+    # Keycloak ignores what follows a ";" in a path segment, so those paths are blocked too.
+    location ~* "^/auth(/(admin|realms/master)(/|$)|.*;)" {
+        return 404;
+    }
+
+    # Keycloak, the identity provider for Admin App
+    location /auth {
+        set $keycloak keycloak:8080;
+        proxy_pass  http://$keycloak;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Port 443;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_buffer_size 128k;
+        proxy_buffers 4 256k;
+        proxy_busy_buffers_size 256k;
+        # Keycloak doesn't work with "HttpOnly" here: https://github.com/keycloak/keycloak/pull/16747
+        proxy_cookie_flags ~ Secure SameSite=Strict;
+        # The Keycloak UI needs 'unsafe-inline': https://github.com/keycloak/keycloak/issues/16277
+        proxy_hide_header Content-Security-Policy;
+        add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';";
+        # add_header in a location replaces the ones from the server block. Keycloak sends its own copy.
+        proxy_hide_header Strict-Transport-Security;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     }
 
     # ideally this endpoint should be docs [ODS-4862]

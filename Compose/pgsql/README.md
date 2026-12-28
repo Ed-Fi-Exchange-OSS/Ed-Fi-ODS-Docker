@@ -6,7 +6,7 @@ A Sandbox environment is generally used to support API client developers in deve
 Includes the following web applications:
 * Ed-Fi Web API
 * Ed-FI ODS Admin Api
-* Ed-Fi Sandbox Admin
+* Ed-Fi Admin App, with Keycloak as its identity provider
 * SwaggerUI
 
 See [Ed-Fi Docker Compose Architecture](https://docs.ed-fi.org/reference/docker/ed-fi-docker-compose-architecture) for more information.
