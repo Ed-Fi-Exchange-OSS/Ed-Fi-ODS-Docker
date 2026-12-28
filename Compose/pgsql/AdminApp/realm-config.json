@@ -1,6 +1,7 @@
 {
   "realm": "edfi",
   "enabled": true,
+  "bruteForceProtected": true,
   "clients": [
     {
       "clientId": "edfiadminapp",

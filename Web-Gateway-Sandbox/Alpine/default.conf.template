@@ -84,6 +84,12 @@ server {
         client_max_body_size 20M;
     }
 
+    # Keycloak administration is only available from inside the keycloak container.
+    # Keycloak ignores what follows a ";" in a path segment, so those paths are blocked too.
+    location ~* "^/auth(/(admin|realms/master)(/|$)|.*;)" {
+        return 404;
+    }
+
     # Keycloak, the identity provider for Admin App
     location /auth {
         set $keycloak keycloak:8080;
@@ -96,6 +102,14 @@ server {
         proxy_buffer_size 128k;
         proxy_buffers 4 256k;
         proxy_busy_buffers_size 256k;
+        # Keycloak doesn't work with "HttpOnly" here: https://github.com/keycloak/keycloak/pull/16747
+        proxy_cookie_flags ~ Secure SameSite=Strict;
+        # The Keycloak UI needs 'unsafe-inline': https://github.com/keycloak/keycloak/issues/16277
+        proxy_hide_header Content-Security-Policy;
+        add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';";
+        # add_header in a location replaces the ones from the server block. Keycloak sends its own copy.
+        proxy_hide_header Strict-Transport-Security;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     }
 
     # ideally this endpoint should be docs [ODS-4862]
