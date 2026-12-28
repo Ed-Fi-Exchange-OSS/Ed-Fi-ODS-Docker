@@ -135,7 +135,19 @@ On the first start, the `ed-fi-sandbox-init` container creates two sandboxes and
 
 To create more sandboxes, select "Sandbox Team" in Admin App, then go to Docker Sandbox > default > ODSs and select Create. If the sandboxes are missing, check the output of `docker logs ed-fi-sandbox-init`.
 
-### Step 9: Clean Up the Environment
+### Step 9: Close the Admin API registration
+
+The first start registers two Admin API clients: one to create the sandboxes and one for Admin App. Until you turn registration off, anyone who can reach port 443 can also register a client, with full access to Admin API.
+
+When `docker logs ed-fi-sandbox-init` shows "The sandbox environment is ready.", add this line to your `.env` file and run `sandbox-env-up.ps1` again:
+
+```
+ADMIN_API_ALLOW_REGISTRATION=false
+```
+
+To connect another environment to this Admin API later, set it back to `true` while you do it.
+
+### Step 10: Clean Up the Environment
 
 Run the following PowerShell script to remove the Ed-Fi ODS Sandbox Docker containers and volumes.
 

@@ -99,7 +99,9 @@ services:
       AppSettings__EncryptionKey: "${ODS_CONNECTION_STRING_ENCRYPTION_KEY}"
       AppSettings__MultiTenancy: "false"
       AppSettings__PathBase: "${ADMIN_API_VIRTUAL_NAME:-adminapi}"
-      Authentication__AllowRegistration: "true"
+      # Needed only until sandbox-init finishes. While it is true, anyone who can reach the gateway
+      # can register a client with full access to Admin API.
+      Authentication__AllowRegistration: "${ADMIN_API_ALLOW_REGISTRATION:-true}"
       Authentication__IssuerUrl: "https://localhost/${ADMIN_API_VIRTUAL_NAME:-adminapi}"
       Authentication__SigningKey: "${SIGNING_KEY}"
       ConnectionStrings__EdFi_Admin: "host=pb-admin;port=${PGBOUNCER_LISTEN_PORT:-6432};username=${POSTGRES_USER};password=${POSTGRES_PASSWORD};database=EdFi_Admin;pooling=true"
